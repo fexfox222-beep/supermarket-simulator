@@ -214,7 +214,7 @@ func _staff() -> void:
 		s.setup(Color(0.7, 1.0, 0.75))
 		s.position = Store.world(Vector2i(stocker_nodes.size(), 5))
 		add_child(s)
-		stocker_nodes.append({"actor": s, "target": -1, "wait": 0.0})
+		stocker_nodes.append({"actor": s, "target": [], "wait": 0.0})
 
 func _needy() -> Array:
 	var best: Array = []
