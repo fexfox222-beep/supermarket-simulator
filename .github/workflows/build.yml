@@ -1,0 +1,64 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  GODOT: 4.4.1
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Godot
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT-stable
+          curl -sSfL -o godot.zip $base/Godot_v$GODOT-stable_linux.x86_64.zip
+          curl -sSfL -o templates.tpz $base/Godot_v$GODOT-stable_export_templates.tpz
+          unzip -q godot.zip && sudo mv Godot_v$GODOT-stable_linux.x86_64 /usr/local/bin/godot
+          mkdir -p ~/.local/share/godot/export_templates/$GODOT.stable
+          unzip -q templates.tpz && mv templates/* ~/.local/share/godot/export_templates/$GODOT.stable/
+          rm -rf godot.zip templates.tpz templates
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+      - name: Import
+        run: godot --headless --import || true
+      - name: Play test and screenshots
+        run: |
+          mkdir -p /tmp/shots
+          SHOT_DIR=/tmp/shots timeout 600 xvfb-run -a -s "-screen 0 720x1280x24" \
+            godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 720x1280 -- --shot 2>&1 | tee /tmp/shots/log.txt
+      - name: Publish screenshots
+        if: always()
+        run: |
+          cd /tmp/shots
+          git init -q -b screens && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens ${{ github.run_number }}"
+          git push -qf https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} screens
+      - name: Fail on script errors
+        run: |
+          ! grep -E "SCRIPT ERROR|Parse Error" /tmp/shots/log.txt
+          grep "SHOTS DONE" /tmp/shots/log.txt
+      - name: Signing key (kept between builds)
+        uses: actions/cache@v4
+        with: { path: ~/keys, key: debug-keystore-v1 }
+      - name: Export APK
+        run: |
+          mkdir -p ~/keys build ~/.config/godot
+          [ -f ~/keys/debug.keystore ] || keytool -genkeypair -keystore ~/keys/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\n' \
+            "$ANDROID_HOME" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.4.tres
+          sed -i "s/^version\/code=.*/version\/code=${{ github.run_number }}/" export_presets.cfg
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$HOME/keys/debug.keystore
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android
+          godot --headless --export-debug Android build/supermarket.apk
+          test -s build/supermarket.apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ github.run_number }}" build/supermarket.apk --title "نسخة ${{ github.run_number }}" --notes "نزّل ملف APK وسطّبه"
