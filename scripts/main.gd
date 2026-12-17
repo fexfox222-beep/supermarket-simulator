@@ -22,8 +22,8 @@ var stocker_nodes: Array = []
 var spawn_in := 2.0
 var save_in := 5.0
 
-var focus := Vector3(4, 0, 3.5)
-var distance := 16.0
+var focus := Vector3(4, 0, 4.0)
+var distance := 13.5
 var touches := {}
 var moved := 0.0
 var shooting := false

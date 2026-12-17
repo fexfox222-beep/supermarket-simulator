@@ -31,7 +31,7 @@ func text3d(text: String, pos: Vector3, size := 48, color := Color.WHITE) -> Lab
 	label.font_size = size
 	label.outline_size = 14
 	label.modulate = color
-	label.pixel_size = 0.006
+	label.pixel_size = 0.0072
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.position = pos
