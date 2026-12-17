@@ -100,6 +100,8 @@ func button(text: String, color: Color) -> Button:
 	b.text = text
 	b.custom_minimum_size = Vector2(0, 78)
 	b.focus_mode = Control.FOCUS_NONE
+	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(state, Color.WHITE)
 	b.add_theme_stylebox_override("normal", box(color))
 	b.add_theme_stylebox_override("hover", box(color))
 	b.add_theme_stylebox_override("pressed", box(color.darkened(0.25)))

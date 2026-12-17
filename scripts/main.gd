@@ -23,7 +23,7 @@ var spawn_in := 2.0
 var save_in := 5.0
 
 var focus := Vector3(4, 0, 3.5)
-var distance := 19.0
+var distance := 16.0
 var touches := {}
 var moved := 0.0
 var shooting := false
@@ -51,13 +51,13 @@ func _scene() -> void:
 	env.background_color = Color(0.53, 0.79, 0.93)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.75, 0.77, 0.85)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.5
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.light_energy = 0.9
+	sun.light_energy = 0.65
 	sun.shadow_enabled = true
 	add_child(sun)
 	var ground := MeshInstance3D.new()
@@ -70,7 +70,8 @@ func _scene() -> void:
 	ground.position.y = -0.05
 	add_child(ground)
 	camera = Camera3D.new()
-	camera.fov = 38
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.fov = 40
 	add_child(camera)
 
 func _camera() -> void:
@@ -355,7 +356,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			points = touches.values()
 			var after: float = points[0].distance_to(points[1])
 			if after > 1.0:
-				distance = clampf(distance * before / after, 9.0, 36.0)
+				distance = clampf(distance * before / after, 8.0, 30.0)
 		else:
 			touches[event.index] = event.position
 			var k := distance * 0.0011
@@ -446,7 +447,7 @@ func _screenshots() -> void:
 	upgrade("ads")
 	upgrade("ads")
 	focus = Vector3(7, 0, 1)
-	distance = 34.0
+	distance = 24.0
 	_camera()
 	await get_tree().create_timer(60.0).timeout
 	await _shot(dir + "/2-full.png")

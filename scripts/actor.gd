@@ -10,7 +10,7 @@ var current := ""
 func setup(tint: Color) -> void:
 	var model: Node3D = load("res://models/character-employee.glb").instantiate()
 	add_child(model)
-	scale = Vector3.ONE * 1.1
+	scale = Vector3.ONE * 1.3
 	anim = model.find_child("AnimationPlayer", true, false)
 	if tint != Color.WHITE:
 		for mesh in model.find_children("*", "MeshInstance3D", true, false):

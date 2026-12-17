@@ -61,7 +61,7 @@ func rebuild() -> void:
 		_section(i)
 	for r in registers:
 		var cell: Vector2i = Data.REGISTERS[r]
-		model("cash-register", world(cell), 0, 1.0)
+		model("cash-register", world(cell), 0, 1.3)
 	model("shopping-cart", Vector3(8.3, 0, 6.0), 90)
 	model("shopping-basket", Vector3(7.6, 0, 7.2))
 	model("bottle-return", Vector3(0, 0, 6.5), 90)
@@ -90,7 +90,7 @@ func _walls() -> void:
 				model("wall-window" if x % 3 == 1 else "wall", Vector3(x, 0, rect.position.y - 0.5))
 			# الواجهة سور قصير عشان المحل يبان من جوه
 			if rect.end.y == 8 and x != Data.DOOR.x:
-				model("fence", Vector3(x, 0, 8.0))
+				model("fence", Vector3(x + 0.33, 0, 8.0)).scale.x = 1.65
 		for z in range(rect.position.y, rect.end.y):
 			if not owned(Vector2i(rect.position.x - 1, z)):
 				model("wall", Vector3(rect.position.x - 0.5, 0, z), 90)
@@ -103,10 +103,10 @@ func _section(i: int) -> void:
 		return
 	var pos := world(s.cell)
 	if sections_owned.has(i):
-		var size := 0.7 if s.model == "display-flowers" else 1.1
+		var size := 0.85 if s.model == "display-flowers" else 1.45
 		var offset := Vector3(0, 0, 0.3) if s.model == "freezers-standing" else Vector3.ZERO
 		model(s.model, pos + offset, 0, size)
-		labels[i] = text3d("", pos + Vector3(0, 1.35, 0), 36)
+		labels[i] = text3d("", pos + Vector3(0, 1.6, 0), 40)
 		refresh(i)
 	else:
 		text3d("+ %s\n%d ج" % [s.name, s.buy], pos + Vector3(0, 0.3, 0), 30, Color(0.55, 0.9, 1.0))
