@@ -1,20 +1,33 @@
 class_name Store
 extends Node3D
-## المبنى والأقسام والمسارات.
+## شكل المحل: الأرض والحيطان والرفوف والمخزن والشارع، والمسارات.
 
+var game
 var astar := AStarGrid2D.new()
-var zones_owned := [true, false, false, false]
-var sections_owned := {0: true}
-var stock := {0: 8}
-var registers := 1
-var capacity_level := 0
-var labels := {}
+var shelf_nodes := {}
+var warehouse_node: Node3D
+var materials := {}
 
 static func world(cell: Vector2i) -> Vector3:
 	return Vector3(cell.x, 0, cell.y)
 
-func cap(i: int) -> int:
-	return int(Data.SECTIONS[i].cap * (1.0 + 0.35 * capacity_level))
+func material(color: Color) -> StandardMaterial3D:
+	if not materials.has(color):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = 0.8
+		materials[color] = mat
+	return materials[color]
+
+func box(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.material_override = material(color)
+	node.position = pos
+	parent.add_child(node)
+	return node
 
 func model(model_name: String, pos: Vector3, rot := 0.0, size := 1.0) -> Node3D:
 	var node: Node3D = load("res://models/%s.glb" % model_name).instantiate()
@@ -24,71 +37,67 @@ func model(model_name: String, pos: Vector3, rot := 0.0, size := 1.0) -> Node3D:
 	add_child(node)
 	return node
 
-func text3d(text: String, pos: Vector3, size := 48, color := Color.WHITE) -> Label3D:
+func text3d(text: String, pos: Vector3, size := 48, color := Color.WHITE, parent: Node3D = null) -> Label3D:
 	var label := Label3D.new()
 	label.text = text
 	label.font = load("res://fonts/DejaVuSans-Bold.ttf")
 	label.font_size = size
 	label.outline_size = 14
 	label.modulate = color
-	label.pixel_size = 0.0072
+	label.pixel_size = 0.0065
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.position = pos
-	add_child(label)
+	if parent:
+		parent.add_child(label)
+	else:
+		add_child(label)
 	return label
 
 func owned(cell: Vector2i) -> bool:
 	for i in Data.ZONES.size():
-		if zones_owned[i] and Data.ZONES[i].rect.has_point(cell):
+		if game.zones[i] and Data.ZONES[i].rect.has_point(cell):
 			return true
 	return false
 
 func rebuild() -> void:
 	for child in get_children():
 		child.queue_free()
-	labels.clear()
+	shelf_nodes.clear()
 	for i in Data.ZONES.size():
 		var rect: Rect2i = Data.ZONES[i].rect
-		for x in range(rect.position.x, rect.end.x):
-			for z in range(rect.position.y, rect.end.y):
-				if zones_owned[i]:
+		if game.zones[i]:
+			for x in range(rect.position.x, rect.end.x):
+				for z in range(rect.position.y, rect.end.y):
 					model("floor-wood" if i % 2 == 1 else "floor", Vector3(x, 0, z))
-		if not zones_owned[i]:
-			_locked_zone(i, rect)
+		else:
+			var center := Vector3(rect.position.x + rect.size.x / 2.0 - 0.5, -0.02, rect.position.y + rect.size.y / 2.0 - 0.5)
+			box(self, Vector3(rect.size.x - 0.15, 0.02, rect.size.y - 0.15), center, Color(0.3, 0.32, 0.36))
+			text3d("للإيجار: %s\n%d ج" % [Data.ZONES[i].name, Data.ZONES[i].price], center + Vector3(0, 0.6, 0), 52, Color(1, 0.85, 0.3))
 	_walls()
-	for i in Data.SECTIONS.size():
-		_section(i)
-	for r in registers:
-		var cell: Vector2i = Data.REGISTERS[r]
-		model("cash-register", world(cell), 0, 1.3)
-	model("shopping-cart", Vector3(8.3, 0, 6.0), 90)
-	model("shopping-basket", Vector3(7.6, 0, 7.2))
-	model("bottle-return", Vector3(0, 0, 6.5), 90)
+	var slots := Data.slots()
+	for s in slots.size():
+		if game.zones[slots[s][0]]:
+			_fixture(s, slots[s][1])
+	for r in game.registers:
+		model("cash-register", world(Data.REGISTERS[r]), 0, 1.3)
+	model("shopping-cart", Vector3(8.3, 0, 5.6), 90, 1.2)
+	model("shopping-cart", Vector3(8.3, 0, 5.1), 90, 1.2)
+	model("shopping-basket", Vector3(7.5, 0, 7.3), 0, 1.2)
+	_outside()
+	warehouse_node = Node3D.new()
+	add_child(warehouse_node)
+	refresh_warehouse()
 	_paths()
-
-func _locked_zone(i: int, rect: Rect2i) -> void:
-	var plane := MeshInstance3D.new()
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(rect.size) - Vector2(0.15, 0.15)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.22, 0.25, 0.32)
-	mesh.material = mat
-	plane.mesh = mesh
-	var center := Vector3(rect.position.x + rect.size.x / 2.0 - 0.5, -0.01, rect.position.y + rect.size.y / 2.0 - 0.5)
-	plane.position = center
-	add_child(plane)
-	text3d("%s\n%d ج" % [Data.ZONES[i].name, Data.ZONES[i].price], center + Vector3(0, 0.6, 0), 56, Color(1, 0.85, 0.3))
 
 func _walls() -> void:
 	for i in Data.ZONES.size():
-		if not zones_owned[i]:
+		if not game.zones[i]:
 			continue
 		var rect: Rect2i = Data.ZONES[i].rect
 		for x in range(rect.position.x, rect.end.x):
 			if not owned(Vector2i(x, rect.position.y - 1)):
 				model("wall-window" if x % 3 == 1 else "wall", Vector3(x, 0, rect.position.y - 0.5))
-			# الواجهة سور قصير عشان المحل يبان من جوه
 			if rect.end.y == 8 and x != Data.DOOR.x:
 				model("fence", Vector3(x + 0.33, 0, 8.0)).scale.x = 1.65
 		for z in range(rect.position.y, rect.end.y):
@@ -97,27 +106,138 @@ func _walls() -> void:
 			if not owned(Vector2i(rect.end.x, z)):
 				model("wall", Vector3(rect.end.x - 0.5, 0, z), -90)
 
-func _section(i: int) -> void:
-	var s: Dictionary = Data.SECTIONS[i]
-	if not zones_owned[s.zone]:
-		return
-	var pos := world(s.cell)
-	if sections_owned.has(i):
-		var size := 0.85 if s.model == "display-flowers" else 1.45
-		var offset := Vector3(0, 0, 0.3) if s.model == "freezers-standing" else Vector3.ZERO
-		model(s.model, pos + offset, 0, size)
-		labels[i] = text3d("", pos + Vector3(0, 1.6, 0), 40)
-		refresh(i)
-	else:
-		text3d("+ %s\n%d ج" % [s.name, s.buy], pos + Vector3(0, 0.3, 0), 30, Color(0.55, 0.9, 1.0))
+func _outside() -> void:
+	# رصيف وشارع
+	box(self, Vector3(40, 0.04, 1.4), Vector3(6, -0.03, 9.0), Color(0.72, 0.7, 0.66))
+	box(self, Vector3(40, 0.03, 2.6), Vector3(6, -0.035, 11.0), Color(0.25, 0.26, 0.29))
+	for n in 20:
+		box(self, Vector3(0.9, 0.01, 0.1), Vector3(-13 + n * 2.0, -0.01, 11.0), Color(0.95, 0.9, 0.6))
+	# يافطة المحل
+	box(self, Vector3(3.4, 0.7, 0.12), Vector3(3.5, 1.35, -0.45 if not game.zones[2] else -7.45), Color(0.12, 0.45, 0.32))
+	text3d("سوبر ماركت", Vector3(3.5, 1.4, -0.3 if not game.zones[2] else -7.3), 64)
+	for p in [Vector3(-4.5, 0, 8.6), Vector3(16, 0, 8.6), Vector3(16, 0, 2), Vector3(-4.5, 0, -3)]:
+		box(self, Vector3(0.2, 0.8, 0.2), p + Vector3(0, 0.4, 0), Color(0.45, 0.3, 0.2))
+		box(self, Vector3(1.0, 0.9, 1.0), p + Vector3(0, 1.2, 0), Color(0.25, 0.55, 0.25))
 
-func refresh(i: int) -> void:
-	if not labels.has(i):
+func _fixture(s: int, cell: Vector2i) -> void:
+	var root := Node3D.new()
+	root.position = world(cell)
+	add_child(root)
+	shelf_nodes[s] = root
+	refresh_fixture(s)
+
+func refresh_fixture(s: int) -> void:
+	if not shelf_nodes.has(s):
 		return
-	var label: Label3D = labels[i]
-	var count: int = stock.get(i, 0)
-	label.text = "%s\n%d/%d" % [Data.SECTIONS[i].name, count, cap(i)]
-	label.modulate = Color(1, 0.35, 0.35) if count == 0 else (Color(1, 0.8, 0.3) if count < 4 else Color.WHITE)
+	var root: Node3D = shelf_nodes[s]
+	for child in root.get_children():
+		child.queue_free()
+	if not game.fixtures.has(s):
+		box(root, Vector3(1.3, 0.02, 0.7), Vector3(0, 0.01, 0), Color(0.4, 0.75, 0.55))
+		text3d("+", Vector3(0, 0.25, 0), 90, Color(0.9, 1, 0.9), root)
+		return
+	var fixture: Dictionary = game.fixtures[s]
+	var kind: Dictionary = Data.FIXTURES[fixture.type]
+	var color: Color = kind.color
+	var levels: int = kind.levels
+	box(root, Vector3(1.6, 0.12, 0.82), Vector3(0, 0.06, 0), color.darkened(0.4))
+	box(root, Vector3(1.6, 0.3 + 0.32 * levels, 0.08), Vector3(0, (0.3 + 0.32 * levels) / 2.0, -0.42), color.darkened(0.15))
+	for side in [-0.78, 0.78]:
+		box(root, Vector3(0.05, 0.2 + 0.3 * levels, 0.8), Vector3(side, (0.2 + 0.3 * levels) / 2.0, -0.02), color.darkened(0.25))
+	if fixture.type == "fridge" or fixture.type == "freezer":
+		box(root, Vector3(1.62, 0.16, 0.2), Vector3(0, 0.36 + 0.32 * levels, -0.38), Color(0.2, 0.65, 0.95))
+	var empty := false
+	for level in levels:
+		var y := 0.16 + 0.3 * level
+		var z := 0.26 - 0.25 * level
+		box(root, Vector3(1.52, 0.05, 0.26), Vector3(0, y, z), color)
+		if level > 0:
+			box(root, Vector3(1.52, 0.3 * level, 0.03), Vector3(0, y - 0.15 * level, z - 0.11), color.darkened(0.3))
+		var slot: Dictionary = fixture.levels[level]
+		if slot.product >= 0:
+			if slot.count <= 0:
+				empty = true
+				box(root, Vector3(1.4, 0.04, 0.05), Vector3(0, y + 0.04, z + 0.12), Color(1, 0.3, 0.3))
+			else:
+				_items(root, slot.product, slot.count, Vector3(0, y + 0.03, z))
+				box(root, Vector3(0.5, 0.07, 0.02), Vector3(0, y - 0.01, z + 0.14), Color.from_string(Data.PRODUCTS[slot.product][6], Color.WHITE))
+	if empty:
+		text3d("خلص!", Vector3(0, 0.6 + 0.32 * levels, 0), 44, Color(1, 0.4, 0.4), root)
+
+func _items(parent: Node3D, product: int, count: int, at: Vector3) -> void:
+	var info: Array = Data.PRODUCTS[product]
+	var shape: String = info[5]
+	var mesh: Mesh
+	var height := 0.16
+	if shape == "ball":
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.085
+		sphere.height = 0.15
+		sphere.radial_segments = 8
+		sphere.rings = 4
+		mesh = sphere
+		height = 0.14
+	elif shape == "box":
+		var b := BoxMesh.new()
+		b.size = Vector3(0.16, 0.19, 0.1)
+		mesh = b
+		height = 0.19
+	else:
+		var c := CylinderMesh.new()
+		height = 0.24 if shape == "bottle" else 0.14
+		c.height = height
+		c.top_radius = 0.035 if shape == "bottle" else 0.07
+		c.bottom_radius = 0.07
+		c.radial_segments = 10
+		c.rings = 1
+		mesh = c
+	var multi := MultiMesh.new()
+	multi.transform_format = MultiMesh.TRANSFORM_3D
+	multi.mesh = mesh
+	multi.instance_count = count
+	for n in count:
+		var pos := Vector3(-0.63 + (n % 7) * 0.21, height / 2.0, 0.055 - (n / 7) * 0.11)
+		multi.set_instance_transform(n, Transform3D(Basis(), pos))
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = multi
+	node.material_override = material(Color.from_string(info[6], Color.WHITE))
+	node.position = at
+	parent.add_child(node)
+
+func refresh_warehouse() -> void:
+	if warehouse_node == null:
+		return
+	for child in warehouse_node.get_children():
+		child.queue_free()
+	box(warehouse_node, Vector3(2.6, 0.03, 6.4), Vector3(-2.4, -0.02, 2.8), Color(0.6, 0.56, 0.5))
+	text3d("المخزن", Vector3(-2.4, 1.5, 0.0), 56, Color(1, 0.9, 0.6), warehouse_node)
+	var n := 0
+	for product in game.warehouse:
+		var info: Array = Data.PRODUCTS[product]
+		for c in ceili(float(game.warehouse[product]) / info[2]):
+			if n >= 60:
+				return
+			var pos := Vector3(-3.2 + (n % 3) * 0.8, 0.25 + (n / 24) * 0.45, 0.3 + ((n / 3) % 8) * 0.75)
+			box(warehouse_node, Vector3(0.62, 0.42, 0.55), pos, Color(0.76, 0.58, 0.36))
+			box(warehouse_node, Vector3(0.3, 0.02, 0.56), pos + Vector3(0, 0.22, 0), Color.from_string(info[6], Color.WHITE))
+			n += 1
+
+func truck() -> void:
+	var node := Node3D.new()
+	add_child(node)
+	box(node, Vector3(2.2, 1.1, 1.1), Vector3(-0.4, 0.9, 0), Color(0.95, 0.95, 0.95))
+	box(node, Vector3(0.8, 0.8, 1.05), Vector3(1.15, 0.75, 0), Color(0.15, 0.5, 0.85))
+	box(node, Vector3(0.05, 0.3, 0.85), Vector3(1.57, 0.95, 0), Color(0.7, 0.9, 1.0))
+	for x in [-1.1, 0.0, 1.15]:
+		for z in [-0.55, 0.55]:
+			box(node, Vector3(0.38, 0.38, 0.16), Vector3(x, 0.2, z), Color(0.1, 0.1, 0.1))
+	text3d("توريد", Vector3(-0.4, 1.8, 0), 44, Color.WHITE, node)
+	node.position = Vector3(-18, 0, 10.6)
+	var tween := node.create_tween()
+	tween.tween_property(node, "position:x", -2.5, 2.5).set_trans(Tween.TRANS_SINE)
+	tween.tween_interval(2.0)
+	tween.tween_property(node, "position:x", 28.0, 3.0).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(node.queue_free)
 
 func _paths() -> void:
 	astar = AStarGrid2D.new()
@@ -129,15 +249,14 @@ func _paths() -> void:
 		for z in range(-7, 8):
 			if not owned(Vector2i(x, z)):
 				astar.set_point_solid(Vector2i(x, z))
-	for i in sections_owned:
-		if zones_owned[Data.SECTIONS[i].zone]:
-			astar.set_point_solid(Data.SECTIONS[i].cell)
-	for r in registers:
+	var slots := Data.slots()
+	for s in game.fixtures:
+		astar.set_point_solid(slots[s][1])
+	for r in game.registers:
 		astar.set_point_solid(Data.REGISTERS[r])
 
 func cell_of(pos: Vector3) -> Vector2i:
-	var c := Vector2i(roundi(pos.x), roundi(pos.z))
-	return Vector2i(clampi(c.x, 0, 14), clampi(c.y, -7, 7))
+	return Vector2i(clampi(roundi(pos.x), 0, 14), clampi(roundi(pos.z), -7, 7))
 
 func route(from: Vector3, to: Vector2i) -> Array:
 	var points: Array = []
