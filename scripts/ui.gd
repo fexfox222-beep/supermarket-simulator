@@ -132,7 +132,7 @@ func button(text: String, color: Color) -> Button:
 func update_top(waiting: int) -> void:
 	var total: int = game.served + game.lost
 	var rating := 100 if total == 0 else int(100.0 * game.served / total)
-	var clock := 8.0 + 14.0 * game.day_time / Data.DAY_SECONDS
+	var clock: float = 8.0 + 14.0 * game.day_time / Data.DAY_SECONDS
 	top.text = "الفلوس: %d ج   المستوى %d\nيوم %d - الساعة %02d:00   الرضا %d%%" % [game.money, game.level(), game.day, int(clock), rating]
 	serve.visible = waiting > 0 and tab == ""
 	serve.text = "حاسب الزبون (%d مستني)" % waiting
