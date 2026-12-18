@@ -105,7 +105,8 @@ func rebuild() -> void:
 	for item in corner_plants:
 		var c: Vector2i = item[0]
 		if owned(c):
-			model("forest/plant", world(c) + item[1], 0, 0.6)
+			model("forest/plant", world(c) + item[1], 0, 1.1)
+	_facade()
 	model("shopping-cart", Vector3(8.3, 0, 5.6), 90, 1.2)
 	model("shopping-cart", Vector3(8.3, 0, 5.1), 90, 1.2)
 	model("shopping-basket", Vector3(7.5, 0, 7.3), 0, 1.2)
@@ -333,3 +334,14 @@ func route(from: Vector3, to: Vector2i) -> Array:
 	if points.is_empty():
 		points.append(world(to))
 	return points
+
+## واجهة المحل من برا: مظلة مخططة فوق الباب، وعلب زرع كبيرة على الرصيف.
+func _facade() -> void:
+	var colors := [Color(0.13, 0.66, 0.54), Color(0.97, 0.96, 0.92)]
+	for i in 9:
+		box(self, Vector3(2.0, 0.14, 1.0), Vector3(-0.2 + i * 2.0, 2.45, 8.45), colors[i % 2])
+	box(self, Vector3(18.0, 0.08, 0.1), Vector3(7.8, 2.35, 8.9), Color(0.1, 0.45, 0.38))
+	for x in [-0.8, 2.8, 14.8, 16.8]:
+		box(self, Vector3(0.5, 0.5, 0.5), Vector3(x, 0.25, 9.6), Color(0.45, 0.32, 0.22))
+		model("forest/plant", Vector3(x, 0.5, 9.6), 0, 0.9)
+
