@@ -540,6 +540,9 @@ func close() -> void:
 	for k in dock_buttons:
 		dock_buttons[k].modulate = Color.WHITE
 
+func is_open() -> bool:
+	return modal.visible or dialog_layer.visible
+
 func open_fixture(s: int) -> void:
 	fixture = s
 	picking = -1
@@ -942,7 +945,7 @@ func _fixture() -> void:
 		make_label(list, "ركّب إيه هنا؟", 26, PURPLE)
 		for type in Data.FIXTURES:
 			var kind: Dictionary = Data.FIXTURES[type]
-			item_row("box", kind.color.darkened(0.2), kind.name, "%d أرفف • بيتملى ببضاعة من مستوى %d" % [kind.levels, _type_level(type)],
+			item_row("box", kind.color.darkened(0.2), kind.name, "%d أرفف" % kind.levels,
 				[buy_button("%s ج" % fmt(kind.price), kind.price, TEAL, func(): game.buy_fixture(s, type))])
 		return
 	var data: Dictionary = game.fixtures[s]
@@ -951,14 +954,13 @@ func _fixture() -> void:
 	if picking >= 0:
 		win_title.text = "تحط إيه على الرف %d؟" % (picking + 1)
 		var chosen := picking
+		var locked := 0
 		for p in Data.PRODUCTS.size():
 			var info: Array = Data.PRODUCTS[p]
-			if info[1] != data.type:
+			if not game.unlocked(p):
+				locked += 1
 				continue
 			var color: Color = Color.from_string(info[6], Color.WHITE).darkened(0.1)
-			if not game.unlocked(p):
-				item_row("lock", GREY, info[0], "يفتح من مستوى %d" % info[7])
-				continue
 			var have: int = game.warehouse.get(p, 0)
 			var pick := make_button("اختار", TEAL if have > 0 else BLUE, 62, 24)
 			pick.custom_minimum_size.x = 140
@@ -966,8 +968,10 @@ func _fixture() -> void:
 				game.assign(s, chosen, p)
 				picking = -1
 				refresh())
-			var hint := "في المخزن: %d قطعة" % have if have > 0 else "مش في المخزن دلوقتي، هتتحط أول ما البضاعة توصل"
+			var hint := "في المخزن: %d قطعة" % have if have > 0 else "مش في المخزن دلوقتي، اشتري من السوق"
 			item_row("box", color, info[0], hint, [pick])
+		if locked > 0:
+			make_label(list, "فيه %d منتج تاني هيفتح مع المستويات الجاية" % locked, 20, GREY)
 		var back := make_button("رجوع", GREY, 62, 24)
 		back.pressed.connect(func():
 			picking = -1
@@ -995,6 +999,8 @@ func _fixture() -> void:
 			var fill := make_button("املى", TEAL, 56, 22)
 			fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			fill.pressed.connect(func():
+				if game.warehouse.get(slot.product, 0) == 0:
+					toast("المخزن خلص من %s، اشتري من السوق" % Data.PRODUCTS[slot.product][0])
 				game.fill(s, n)
 				refresh())
 			var change := make_button("غيّر", BLUE, 56, 22)
@@ -1014,9 +1020,3 @@ func _fixture() -> void:
 	sell.pressed.connect(func(): game.sell_fixture(s))
 	list.add_child(sell)
 
-func _type_level(type: String) -> int:
-	var lowest := 99
-	for p in Data.PRODUCTS.size():
-		if Data.PRODUCTS[p][1] == type:
-			lowest = mini(lowest, int(Data.PRODUCTS[p][7]))
-	return lowest

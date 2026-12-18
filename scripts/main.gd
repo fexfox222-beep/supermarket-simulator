@@ -814,7 +814,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.pressed:
 			touches[event.index] = event.position
 			moved = 0.0 if touches.size() == 1 else 100.0
-		else:
+		elif touches.has(event.index):
 			touches.erase(event.index)
 			if touches.is_empty() and moved < 25.0:
 				_tap(event.position)
@@ -836,6 +836,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_camera()
 
 func _tap(screen: Vector2) -> void:
+	if ui.is_open():
+		return
 	var from := camera.project_ray_origin(screen)
 	var dir := camera.project_ray_normal(screen)
 	var hit = Plane(Vector3.UP, 0.4).intersects_ray(from, dir)
