@@ -127,9 +127,8 @@ func make_label(parent: Node, text: String, size := 24, color := INK) -> Label:
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if parent is HBoxContainer:
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if parent is VBoxContainer or parent is PanelContainer:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(l)
 	return l
 
@@ -619,7 +618,9 @@ func _market() -> void:
 	var h := HBoxContainer.new()
 	info.add_child(h)
 	h.add_child(Icon.make("truck", BLUE, 44))
-	make_label(h, "المخزن: %d / %d كرتونة    طلبات جاية: %d" % [game.cartons(), game.capacity(), game.orders.size()], 22, INK)
+	var store_info := make_label(h, "المخزن: %d / %d كرتونة    طلبات جاية: %d" % [game.cartons(), game.capacity(), game.orders.size()], 22, INK)
+	store_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	store_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	section("اختار المورد")
 	for i in Data.SUPPLIERS.size():
 		var s: Dictionary = Data.SUPPLIERS[i]
@@ -657,6 +658,8 @@ func _market() -> void:
 		if absf(trend - 1.0) > 0.04:
 			price_line.add_child(Icon.make("up" if trend > 1.0 else "down", CORAL if trend > 1.0 else TEAL, 22))
 		var price_label := make_label(price_line, "", 20, GREY)
+		price_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		price_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var qty_label := Label.new()
 		var update := func():
 			var n: int = int(game.market_cart.get(p, 0))
