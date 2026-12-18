@@ -127,7 +127,8 @@ func make_label(parent: Node, text: String, size := 24, color := INK) -> Label:
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if parent is VBoxContainer or parent is PanelContainer:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	parent.add_child(l)
 	return l
 
@@ -312,7 +313,8 @@ func _bottom() -> void:
 		var icon := Icon.make(item[2], Color.WHITE, 52)
 		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(icon)
-		var l := make_label(v, item[1], 19, Color.WHITE)
+		var l := make_label(v, item[1], 18, Color.WHITE)
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(v)
