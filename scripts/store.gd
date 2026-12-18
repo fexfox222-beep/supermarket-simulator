@@ -99,10 +99,6 @@ func rebuild() -> void:
 		box(self, Vector3(1.6, 0.06, 0.8), counter_pos + Vector3(0, 0.83, 0.2), Color(0.85, 0.8, 0.7))
 		model("cash-register", counter_pos + Vector3(0, 0.86, 0.2), 0, 1.0)
 	# ديكور: عروض منتجات في ممرات المحل
-	var decor := [["display-bread", Vector2i(3, 0)], ["display-cans", Vector2i(5, 0)], ["display-fruit", Vector2i(12, 0)], ["display-flowers", Vector2i(1, 7)]]
-	for d in decor:
-		if owned(d[1]):
-			model(d[0], world(d[1]) + Vector3(0.5, 0, 0.5), 180.0, 0.9)
 	# نباتات في أركان المحل
 	for c in [Vector2i(0, 7), Vector2i(15, 7), Vector2i(0, 0)]:
 		if owned(c):
