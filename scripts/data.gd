@@ -4,9 +4,9 @@ extends RefCounted
 
 const ZONES := [
 	{"name": "المحل الأساسي", "rect": Rect2i(0, 0, 9, 8), "price": 0},
-	{"name": "جناح اليمين", "rect": Rect2i(9, 0, 6, 8), "price": 6000},
+	{"name": "جناح اليمين", "rect": Rect2i(9, 0, 7, 8), "price": 6000},
 	{"name": "الصالة الخلفية", "rect": Rect2i(0, -7, 9, 7), "price": 16000},
-	{"name": "الجناح الكبير", "rect": Rect2i(9, -7, 6, 7), "price": 32000},
+	{"name": "الجناح الكبير", "rect": Rect2i(9, -7, 7, 7), "price": 32000},
 ]
 
 const FIXTURES := {

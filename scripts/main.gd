@@ -831,7 +831,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			touches[event.index] = event.position
 			var k := distance * 0.0011
-			focus.x = clampf(focus.x - event.relative.x * k, -3.0, 15.0)
+			focus.x = clampf(focus.x - event.relative.x * k, -3.0, 16.5)
 			focus.z = clampf(focus.z - event.relative.y * k, -7.0, 8.0)
 		_camera()
 
