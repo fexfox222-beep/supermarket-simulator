@@ -164,7 +164,8 @@ func refresh_fixture(s: int) -> void:
 	if empty:
 		text3d("خلص!", Vector3(0, 0.6 + 0.32 * levels, 0), 44, Color(1, 0.4, 0.4), root)
 
-func _items(parent: Node3D, product: int, count: int, at: Vector3) -> void:
+func _items(parent: Node3D, product: int, count_in: int, at: Vector3) -> void:
+	var count := mini(count_in, 21)
 	var info: Array = Data.PRODUCTS[product]
 	var shape: String = info[5]
 	var mesh: Mesh
