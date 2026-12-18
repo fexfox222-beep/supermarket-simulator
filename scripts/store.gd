@@ -60,10 +60,24 @@ func owned(cell: Vector2i) -> bool:
 			return true
 	return false
 
+var traffic: Array = []
+
+func _process(delta: float) -> void:
+	for t in traffic:
+		var node: Node3D = t.node
+		if not is_instance_valid(node):
+			continue
+		node.position.x += t.speed * delta
+		if node.position.x > 34.0:
+			node.position.x = -26.0
+		elif node.position.x < -26.0:
+			node.position.x = 34.0
+
 func rebuild() -> void:
 	for child in get_children():
 		child.queue_free()
 	shelf_nodes.clear()
+	traffic.clear()
 	for i in Data.ZONES.size():
 		var rect: Rect2i = Data.ZONES[i].rect
 		if game.zones[i]:
@@ -124,10 +138,33 @@ func _outside() -> void:
 	var building_names := ["city/building-a", "city/building-b", "city/building-c", "city/building-d", "city/building-e"]
 	for n in 7:
 		model(building_names[n % 5], Vector3(-10.0 + n * 5.5, 0, 19.0), 180.0 if n % 2 == 0 else 0.0, 1.4)
-	# عربيات متركنة على الشارع
+	# عربيات ماشية على الشارع في الاتجاهين
 	var car_names := ["car/sedan", "car/taxi", "car/suv", "car/van", "car/hatchback-sports"]
-	for n in 6:
-		model(car_names[n % 5], Vector3(-8.0 + n * 6.0, 0, 11.6 if n % 2 == 0 else 10.4), 90.0 if n % 2 == 0 else -90.0, 1.0)
+	for n in 8:
+		var going_right := n % 2 == 0
+		var car := model(car_names[n % 5], Vector3(-24.0 + n * 7.5, 0, 11.6 if going_right else 10.4), 90.0 if going_right else -90.0, 1.0)
+		traffic.append({"node": car, "speed": (2.2 + 0.4 * (n % 3)) * (1.0 if going_right else -1.0)})
+	# أرضية الخريطة كلها
+	box(self, Vector3(180, 0.02, 180), Vector3(10, -0.08, 10), Color(0.55, 0.82, 0.5))
+	# أعمدة نور على الرصيف
+	for n in 12:
+		var x := -12.0 + n * 3.6
+		box(self, Vector3(0.12, 1.6, 0.12), Vector3(x, 0.8, 8.6), Color(0.35, 0.37, 0.42))
+		box(self, Vector3(0.36, 0.12, 0.2), Vector3(x, 1.62, 8.6), Color(0.95, 0.92, 0.7))
+	# أشجار عشوائية حوالين الخريطة
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var forest := ["forest/tree", "forest/tree-high", "forest/plant"]
+	for n in 60:
+		var pos := Vector3(rng.randf_range(-30.0, 40.0), 0, rng.randf_range(22.0, 36.0))
+		model(forest[n % 3], pos, rng.randf_range(0.0, 360.0), rng.randf_range(0.9, 1.4))
+	for n in 30:
+		var pos := Vector3(rng.randf_range(-30.0, 40.0), 0, rng.randf_range(-22.0, -10.0))
+		model(forest[n % 3], pos, rng.randf_range(0.0, 360.0), rng.randf_range(0.9, 1.4))
+	# عمارات ورا الأشجار
+	var more_buildings := ["city/building-a", "city/building-b", "city/building-c", "city/building-d", "city/building-e"]
+	for n in 9:
+		model(more_buildings[(n * 2) % 5], Vector3(-22.0 + n * 7.0, 0, 28.0), 180.0 if n % 2 == 0 else 0.0, 1.4)
 
 func _fixture(s: int, cell: Vector2i) -> void:
 	var root := Node3D.new()
