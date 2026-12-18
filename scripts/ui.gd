@@ -936,7 +936,7 @@ func _fixture() -> void:
 		make_label(list, "ركّب إيه هنا؟", 26, PURPLE)
 		for type in Data.FIXTURES:
 			var kind: Dictionary = Data.FIXTURES[type]
-			item_row("box", kind.color.darkened(0.2), kind.name, "%d أرفف" % kind.levels,
+			item_row("box", kind.color.darkened(0.2), kind.name, "%d أرفف • بيتملى ببضاعة من مستوى %d" % [kind.levels, _type_level(type)],
 				[buy_button("%s ج" % fmt(kind.price), kind.price, TEAL, func(): game.buy_fixture(s, type))])
 		return
 	var data: Dictionary = game.fixtures[s]
@@ -947,14 +947,21 @@ func _fixture() -> void:
 		var chosen := picking
 		for p in Data.PRODUCTS.size():
 			var info: Array = Data.PRODUCTS[p]
-			if info[1] == data.type and game.unlocked(p):
-				var pick := make_button("اختار", TEAL, 62, 24)
-				pick.custom_minimum_size.x = 140
-				pick.pressed.connect(func():
-					game.assign(s, chosen, p)
-					picking = -1
-					refresh())
-				item_row("box", Color.from_string(info[6], Color.WHITE).darkened(0.1), info[0], "في المخزن: %d قطعة" % game.warehouse.get(p, 0), [pick])
+			if info[1] != data.type:
+				continue
+			var color: Color = Color.from_string(info[6], Color.WHITE).darkened(0.1)
+			if not game.unlocked(p):
+				item_row("lock", GREY, info[0], "يفتح من مستوى %d" % info[7])
+				continue
+			var have: int = game.warehouse.get(p, 0)
+			var pick := make_button("اختار", TEAL if have > 0 else BLUE, 62, 24)
+			pick.custom_minimum_size.x = 140
+			pick.pressed.connect(func():
+				game.assign(s, chosen, p)
+				picking = -1
+				refresh())
+			var hint := "في المخزن: %d قطعة" % have if have > 0 else "مش في المخزن دلوقتي، هتتحط أول ما البضاعة توصل"
+			item_row("box", color, info[0], hint, [pick])
 		var back := make_button("رجوع", GREY, 62, 24)
 		back.pressed.connect(func():
 			picking = -1
@@ -1000,3 +1007,10 @@ func _fixture() -> void:
 	var sell := make_button("بيع الرف بنص تمنه", CORAL, 62, 22)
 	sell.pressed.connect(func(): game.sell_fixture(s))
 	list.add_child(sell)
+
+func _type_level(type: String) -> int:
+	var lowest := 99
+	for p in Data.PRODUCTS.size():
+		if Data.PRODUCTS[p][1] == type:
+			lowest = mini(lowest, int(Data.PRODUCTS[p][7]))
+	return lowest

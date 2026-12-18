@@ -258,10 +258,11 @@ func _deliver(order: Dictionary) -> void:
 	for p in order.items:
 		warehouse[int(p)] = warehouse.get(int(p), 0) + int(order.items[p]) * Data.PRODUCTS[int(p)][2]
 	orders.erase(order)
+	fill_all()
 	store.truck()
 	store.refresh_warehouse()
 	sfx.play("truck")
-	ui.toast("البضاعة وصلت المخزن")
+	ui.toast("البضاعة وصلت المخزن واترصّت على الرفوف المختارة")
 	ui.refresh()
 
 func assign(s: int, level_index: int, p: int) -> void:
@@ -276,10 +277,7 @@ func fill(s: int, level_index: int) -> void:
 		return
 	var room: int = fix_cap(fixtures[s].type) - int(slot.count)
 	var amount := mini(room, int(warehouse.get(p, 0)))
-	if amount <= 0:
-		if room > 0:
-			ui.toast("مفيش %s في المخزن، اشتري من السوق" % Data.PRODUCTS[p][0])
-	else:
+	if amount > 0:
 		slot.count += amount
 		warehouse[p] -= amount
 		if warehouse[p] <= 0:
