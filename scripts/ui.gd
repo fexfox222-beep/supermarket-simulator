@@ -632,6 +632,12 @@ func _market() -> void:
 		plus.custom_minimum_size.x = 64
 		var minus := make_button("-", CORAL, 60, 30)
 		minus.custom_minimum_size.x = 64
+		var auto_btn := make_button("تلقائي", TEAL if game.auto_order.has(p) else GREY, 60, 18)
+		auto_btn.custom_minimum_size.x = 118
+		auto_btn.pressed.connect(func():
+			game.toggle_auto(p)
+			refresh())
+		line.add_child(auto_btn)
 		plus.pressed.connect(func():
 			game.cart_change(p, 1)
 			update.call()
@@ -981,7 +987,7 @@ func _fixture() -> void:
 		else:
 			var info: Array = Data.PRODUCTS[slot.product]
 			var inner := item_row("box", Color.from_string(info[6], Color.WHITE).darkened(0.1), "الرف %d: %s" % [n + 1, info[0]],
-				"%d / %d" % [slot.count, cap])
+				"%d / %d%s" % [slot.count, cap, "  •  المخزن خلص من ده، اشتري من السوق" if game.warehouse.get(slot.product, 0) == 0 else ""])
 			make_bar(inner, slot.count, cap, TEAL if slot.count > cap * 0.3 else CORAL, 14)
 			var line := HBoxContainer.new()
 			line.add_theme_constant_override("separation", 6)

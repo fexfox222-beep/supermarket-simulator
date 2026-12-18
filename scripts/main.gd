@@ -30,6 +30,7 @@ var orders: Array = []
 var prices: Array = []
 var market: Array = []
 var market_cart := {}
+var auto_order := {}
 var supplier := 0
 var branches := {}
 var comps: Array = []
@@ -258,11 +259,10 @@ func _deliver(order: Dictionary) -> void:
 	for p in order.items:
 		warehouse[int(p)] = warehouse.get(int(p), 0) + int(order.items[p]) * Data.PRODUCTS[int(p)][2]
 	orders.erase(order)
-	fill_all()
 	store.truck()
 	store.refresh_warehouse()
 	sfx.play("truck")
-	ui.toast("البضاعة وصلت المخزن واترصّت على الرفوف المختارة")
+	ui.toast("البضاعة وصلت المخزن")
 	ui.refresh()
 
 func assign(s: int, level_index: int, p: int) -> void:
@@ -667,7 +667,40 @@ func _changed(message: String) -> void:
 	save_game()
 
 # ---------- اليوم ----------
+func toggle_auto(p: int) -> void:
+	if auto_order.has(p):
+		auto_order.erase(p)
+	else:
+		auto_order[p] = true
+	sfx.play("click")
+	save_game()
+
+## الطلب التلقائي: آخر اليوم، لو مخزن منتج اتعلّم عليه أقل من كرتونة، بيطلب كرتونتين من المورد المختار.
+func _auto_restock() -> void:
+	var items := {}
+	for p in auto_order:
+		if unlocked(int(p)) and warehouse.get(int(p), 0) < Data.PRODUCTS[int(p)][2]:
+			items[int(p)] = 2
+	if items.is_empty():
+		return
+	var total := 0
+	var count := 0
+	for p in items:
+		total += unit_price(p) * items[p]
+		count += items[p]
+	if cartons() + count > capacity():
+		ui.toast("الطلب التلقائي اتلغى، المخزن مش هيشيل")
+		return
+	if money < total:
+		ui.toast("الطلب التلقائي اتلغى، الفلوس مش كفاية")
+		return
+	pay(total)
+	today.goods += total
+	orders.append({"items": items, "eta": Data.SUPPLIERS[supplier].time, "supplier": supplier})
+	ui.toast("طلب تلقائي اتسجل بـ %s ج" % ui.fmt(total))
+
 func _end_day() -> void:
+	_auto_restock()
 	var cost := rent() + wages()
 	var branch_total := 0
 	for i in branches:
@@ -834,7 +867,7 @@ func save_game() -> void:
 	var data := {"money": money, "xp": xp, "day": day, "day_time": day_time, "sold": sold, "served": served,
 		"lost": lost, "earned": earned_total, "rating": rating, "zones": zones, "registers": registers,
 		"cashiers": cashiers, "stockers": stockers, "upgrades": upgrades, "fixtures": fixtures,
-		"warehouse": warehouse, "orders": orders, "prices": prices, "market": market, "today": today,
+		"warehouse": warehouse, "auto": auto_order, "orders": orders, "prices": prices, "market": market, "today": today,
 		"branches": branches, "comps": comps, "history": history_me, "campaign": campaign, "event": event_id,
 		"achieved": achieved, "settings": settings, "supplier": supplier}
 	var file := FileAccess.open(SAVE, FileAccess.WRITE)
@@ -882,6 +915,9 @@ func load_game() -> void:
 		fixtures[int(key)] = {"type": saved.type, "levels": levels}
 	for key in data.warehouse:
 		warehouse[int(key)] = int(data.warehouse[key])
+	auto_order.clear()
+	for key in data.get("auto", {}):
+		auto_order[int(key)] = true
 	for o in data.orders:
 		var items := {}
 		for key in o.items:
