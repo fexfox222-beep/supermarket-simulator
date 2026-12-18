@@ -94,7 +94,10 @@ func rebuild() -> void:
 		if game.zones[slots[s][0]]:
 			_fixture(s, slots[s][1])
 	for r in game.registers:
-		model("cash-register", world(Data.REGISTERS[r]), 0, 1.3)
+		var counter_pos := world(Data.REGISTERS[r])
+		box(self, Vector3(1.5, 0.8, 0.7), counter_pos + Vector3(0, 0.4, 0.2), Color(0.42, 0.28, 0.18))
+		box(self, Vector3(1.6, 0.06, 0.8), counter_pos + Vector3(0, 0.83, 0.2), Color(0.85, 0.8, 0.7))
+		model("cash-register", counter_pos + Vector3(0, 0.86, 0.2), 0, 1.0)
 	model("shopping-cart", Vector3(8.3, 0, 5.6), 90, 1.2)
 	model("shopping-cart", Vector3(8.3, 0, 5.1), 90, 1.2)
 	model("shopping-basket", Vector3(7.5, 0, 7.3), 0, 1.2)
@@ -190,11 +193,16 @@ func refresh_fixture(s: int) -> void:
 	var color: Color = kind.color
 	var levels: int = kind.levels
 	box(root, Vector3(1.6, 0.12, 0.82), Vector3(0, 0.06, 0), color.darkened(0.4))
-	box(root, Vector3(1.6, 0.3 + 0.32 * levels, 0.08), Vector3(0, (0.3 + 0.32 * levels) / 2.0, -0.42), color.darkened(0.15))
-	for side in [-0.78, 0.78]:
-		box(root, Vector3(0.05, 0.2 + 0.3 * levels, 0.8), Vector3(side, (0.2 + 0.3 * levels) / 2.0, -0.02), color.darkened(0.25))
-	if fixture.type == "fridge" or fixture.type == "freezer":
-		box(root, Vector3(1.62, 0.16, 0.2), Vector3(0, 0.36 + 0.32 * levels, -0.38), Color(0.2, 0.65, 0.95))
+	var cold: bool = fixture.type == "fridge" or fixture.type == "freezer"
+	if cold:
+		var cabinet: Node3D = load("res://models/freezer.glb").instantiate()
+		cabinet.scale = Vector3.ONE * 0.9
+		cabinet.rotation_degrees.y = 180.0
+		root.add_child(cabinet)
+	else:
+		box(root, Vector3(1.6, 0.3 + 0.32 * levels, 0.08), Vector3(0, (0.3 + 0.32 * levels) / 2.0, -0.42), color.darkened(0.15))
+		for side in [-0.78, 0.78]:
+			box(root, Vector3(0.05, 0.2 + 0.3 * levels, 0.8), Vector3(side, (0.2 + 0.3 * levels) / 2.0, -0.02), color.darkened(0.25))
 	var empty := false
 	for level in levels:
 		var y := 0.16 + 0.3 * level
