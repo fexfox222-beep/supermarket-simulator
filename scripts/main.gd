@@ -19,7 +19,7 @@ var served := 0
 var lost := 0
 var earned_total := 0
 var rating := 0.8
-var zones := [true, false, false, false]
+var zones := [true, false, false, false, false, false]
 var registers := 1
 var cashiers: Array = []
 var stockers: Array = []
@@ -831,7 +831,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			touches[event.index] = event.position
 			var k := distance * 0.0011
-			focus.x = clampf(focus.x - event.relative.x * k, -3.0, 16.5)
+			focus.x = clampf(focus.x - event.relative.x * k, -3.0, 24.0)
 			focus.z = clampf(focus.z - event.relative.y * k, -7.0, 8.0)
 		_camera()
 
@@ -896,7 +896,7 @@ func load_game() -> void:
 	event_id = int(data.event)
 	supplier = int(data.supplier)
 	for i in zones.size():
-		zones[i] = bool(data.zones[i])
+		zones[i] = i < data.zones.size() and bool(data.zones[i])
 	for key in upgrades:
 		upgrades[key] = int(data.upgrades.get(key, 0))
 	for key in today:

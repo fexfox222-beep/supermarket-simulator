@@ -115,9 +115,19 @@ func _outside() -> void:
 	# يافطة المحل
 	box(self, Vector3(3.4, 0.7, 0.12), Vector3(3.5, 1.35, -0.45 if not game.zones[2] else -7.45), Color(0.12, 0.45, 0.32))
 	text3d("سوبر ماركت", Vector3(3.5, 1.4, -0.3 if not game.zones[2] else -7.3), 64)
-	for p in [Vector3(-4.5, 0, 8.6), Vector3(16, 0, 8.6), Vector3(16, 0, 2), Vector3(-4.5, 0, -3)]:
-		box(self, Vector3(0.2, 0.8, 0.2), p + Vector3(0, 0.4, 0), Color(0.45, 0.3, 0.2))
-		box(self, Vector3(1.0, 0.9, 1.0), p + Vector3(0, 1.2, 0), Color(0.25, 0.55, 0.25))
+	# أشجار على الرصيف وخلف الشارع
+	var tree_names := ["forest/tree", "forest/tree-high", "forest/plant"]
+	for n in 14:
+		var x := -12.0 + n * 2.6
+		model(tree_names[n % 3], Vector3(x, 0, 14.0), float(n * 37 % 360), 1.1)
+	# عمارات المدينة خلف الشارع
+	var building_names := ["city/building-a", "city/building-b", "city/building-c", "city/building-d", "city/building-e"]
+	for n in 7:
+		model(building_names[n % 5], Vector3(-10.0 + n * 5.5, 0, 19.0), 180.0 if n % 2 == 0 else 0.0, 1.4)
+	# عربيات متركنة على الشارع
+	var car_names := ["car/sedan", "car/taxi", "car/suv", "car/van", "car/hatchback-sports"]
+	for n in 6:
+		model(car_names[n % 5], Vector3(-8.0 + n * 6.0, 0, 11.6 if n % 2 == 0 else 10.4), 90.0 if n % 2 == 0 else -90.0, 1.0)
 
 func _fixture(s: int, cell: Vector2i) -> void:
 	var root := Node3D.new()
@@ -242,11 +252,11 @@ func truck() -> void:
 
 func _paths() -> void:
 	astar = AStarGrid2D.new()
-	astar.region = Rect2i(0, -7, 15, 15)
+	astar.region = Rect2i(0, -7, 23, 15)
 	astar.cell_size = Vector2.ONE
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 	astar.update()
-	for x in range(0, 15):
+	for x in range(0, 23):
 		for z in range(-7, 8):
 			if not owned(Vector2i(x, z)):
 				astar.set_point_solid(Vector2i(x, z))
@@ -257,7 +267,7 @@ func _paths() -> void:
 		astar.set_point_solid(Data.REGISTERS[r])
 
 func cell_of(pos: Vector3) -> Vector2i:
-	return Vector2i(clampi(roundi(pos.x), 0, 14), clampi(roundi(pos.z), -7, 7))
+	return Vector2i(clampi(roundi(pos.x), 0, 22), clampi(roundi(pos.z), -7, 7))
 
 func route(from: Vector3, to: Vector2i) -> Array:
 	var points: Array = []

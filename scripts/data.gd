@@ -7,6 +7,8 @@ const ZONES := [
 	{"name": "جناح اليمين", "rect": Rect2i(9, 0, 7, 8), "price": 6000},
 	{"name": "الصالة الخلفية", "rect": Rect2i(0, -7, 9, 7), "price": 16000},
 	{"name": "الجناح الكبير", "rect": Rect2i(9, -7, 7, 7), "price": 32000},
+	{"name": "الجناح الشرقي", "rect": Rect2i(16, 0, 7, 8), "price": 60000},
+	{"name": "الجناح الشرقي الكبير", "rect": Rect2i(16, -7, 7, 7), "price": 90000},
 ]
 
 const FIXTURES := {
@@ -156,7 +158,7 @@ const CATEGORIES := {"all": "الكل", "shelf": "بقالة", "produce": "خض�
 ## أماكن الرفوف: [المنطقة، الخانة]
 static func slots() -> Array:
 	var result: Array = []
-	var layout := [[[1, 3, 5, 7], [1, 3]], [[10, 12, 14], [1, 3]], [[1, 3, 5, 7], [-2, -4, -6]], [[10, 12, 14], [-2, -4, -6]]]
+	var layout := [[[1, 3, 5, 7], [1, 3]], [[10, 12, 14], [1, 3]], [[1, 3, 5, 7], [-2, -4, -6]], [[10, 12, 14], [-2, -4, -6]], [[17, 19, 21], [1, 3]], [[17, 19, 21], [-2, -4, -6]]]
 	for zone in layout.size():
 		for z in layout[zone][1]:
 			for x in layout[zone][0]:
