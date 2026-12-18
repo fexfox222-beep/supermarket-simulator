@@ -127,8 +127,9 @@ func make_label(parent: Node, text: String, size := 24, color := INK) -> Label:
 	l.text = text
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	if parent is VBoxContainer or parent is PanelContainer:
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if parent is HBoxContainer:
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	parent.add_child(l)
 	return l
 
@@ -270,10 +271,12 @@ func _hud() -> void:
 	level_box.add_child(lh)
 	lh.add_child(Icon.make("star", AMBER, 34))
 	level_label = make_label(lh, "", 22, Color.WHITE)
+	level_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	xp_bar = make_bar(lh, 0, 1, TEAL, 18)
 	xp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	xp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	share_label = make_label(lh, "", 20, Color("9be7d0"))
+	share_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 func _bottom() -> void:
 	var bottom := VBoxContainer.new()
@@ -357,11 +360,13 @@ func _window() -> void:
 	hh.add_child(close_button)
 	tab_scroll = ScrollContainer.new()
 	tab_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tab_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(tab_scroll)
 	tab_row = HBoxContainer.new()
 	tab_row.add_theme_constant_override("separation", 8)
 	tab_scroll.add_child(tab_row)
 	scroll = ScrollContainer.new()
+	scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
@@ -539,6 +544,36 @@ func close() -> void:
 	modal.visible = false
 	for k in dock_buttons:
 		dock_buttons[k].modulate = Color.WHITE
+
+var drag_index := -1
+var drag_zone := 0
+var drag_total := 0.0
+
+## سحب الشاشة بإيدك: بيتحسب هنا عشان الزراير ما تبلعش السحب.
+func _input(event: InputEvent) -> void:
+	if not modal.visible:
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			drag_index = event.index
+			drag_total = 0.0
+			drag_zone = 0
+			if tab_scroll.get_global_rect().has_point(event.position):
+				drag_zone = 1
+			elif scroll.get_global_rect().has_point(event.position):
+				drag_zone = 2
+		elif event.index == drag_index:
+			drag_index = -1
+	elif event is InputEventScreenDrag and event.index == drag_index:
+		drag_total += event.relative.length()
+		if drag_total < 6.0:
+			return
+		if drag_zone == 2:
+			var bar := scroll.get_v_scroll_bar()
+			scroll.scroll_vertical = clampi(scroll.scroll_vertical - roundi(event.relative.y), 0, maxi(0, roundi(bar.max_value - scroll.size.y)))
+		elif drag_zone == 1:
+			var hbar := tab_scroll.get_h_scroll_bar()
+			tab_scroll.scroll_horizontal = clampi(tab_scroll.scroll_horizontal - roundi(event.relative.x), 0, maxi(0, roundi(hbar.max_value - tab_scroll.size.x)))
 
 func is_open() -> bool:
 	return modal.visible or dialog_layer.visible
@@ -945,7 +980,7 @@ func _fixture() -> void:
 		make_label(list, "ركّب إيه هنا؟", 26, PURPLE)
 		for type in Data.FIXTURES:
 			var kind: Dictionary = Data.FIXTURES[type]
-			item_row("box", kind.color.darkened(0.2), kind.name, "%d أرفف" % kind.levels,
+			item_row("box", kind.color.darkened(0.2), kind.name, "%d أرفف • بضاعة: %s" % [kind.levels, Data.CATEGORIES[type]],
 				[buy_button("%s ج" % fmt(kind.price), kind.price, TEAL, func(): game.buy_fixture(s, type))])
 		return
 	var data: Dictionary = game.fixtures[s]
@@ -957,6 +992,8 @@ func _fixture() -> void:
 		var locked := 0
 		for p in Data.PRODUCTS.size():
 			var info: Array = Data.PRODUCTS[p]
+			if info[1] != data.type:
+				continue
 			if not game.unlocked(p):
 				locked += 1
 				continue
@@ -971,7 +1008,7 @@ func _fixture() -> void:
 			var hint := "في المخزن: %d قطعة" % have if have > 0 else "مش في المخزن دلوقتي، اشتري من السوق"
 			item_row("box", color, info[0], hint, [pick])
 		if locked > 0:
-			make_label(list, "فيه %d منتج تاني هيفتح مع المستويات الجاية" % locked, 20, GREY)
+			make_label(list, "فيه %d منتج تاني على الرف ده هيفتح مع المستويات الجاية (أول بضاعة من مستوى %d)" % [locked, _type_level(data.type)], 20, GREY)
 		var back := make_button("رجوع", GREY, 62, 24)
 		back.pressed.connect(func():
 			picking = -1
@@ -1020,3 +1057,10 @@ func _fixture() -> void:
 	sell.pressed.connect(func(): game.sell_fixture(s))
 	list.add_child(sell)
 
+
+func _type_level(type: String) -> int:
+	var lowest := 99
+	for p in Data.PRODUCTS.size():
+		if Data.PRODUCTS[p][1] == type:
+			lowest = mini(lowest, int(Data.PRODUCTS[p][7]))
+	return lowest
