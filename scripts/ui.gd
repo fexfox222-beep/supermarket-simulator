@@ -632,8 +632,8 @@ func _market() -> void:
 		plus.custom_minimum_size.x = 64
 		var minus := make_button("-", CORAL, 60, 30)
 		minus.custom_minimum_size.x = 64
-		var auto_btn := make_button("تلقائي", TEAL if game.auto_order.has(p) else GREY, 60, 18)
-		auto_btn.custom_minimum_size.x = 118
+		var auto_btn := make_button("تلقائي", TEAL if game.auto_order.has(p) else GREY, 56, 15)
+		auto_btn.custom_minimum_size.x = 92
 		auto_btn.pressed.connect(func():
 			game.toggle_auto(p)
 			refresh())
