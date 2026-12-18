@@ -100,9 +100,12 @@ func rebuild() -> void:
 		model("cash-register", counter_pos + Vector3(0, 0.86, 0.2), 0, 1.0)
 	# ديكور: عروض منتجات في ممرات المحل
 	# نباتات في أركان المحل
-	for c in [Vector2i(0, 7), Vector2i(15, 7), Vector2i(0, 0)]:
+	# النباتات جوه الأركان بمسافة من الحيطان، مش لاصقة فيها
+	var corner_plants := [[Vector2i(0, 0), Vector3(0.7, 0, 0.7)], [Vector2i(0, 7), Vector3(0.7, 0, -0.7)], [Vector2i(15, 7), Vector3(-0.7, 0, -0.7)]]
+	for item in corner_plants:
+		var c: Vector2i = item[0]
 		if owned(c):
-			model("forest/plant", world(c) + Vector3(0.2, 0, 0.2), 0, 0.9)
+			model("forest/plant", world(c) + item[1], 0, 0.6)
 	model("shopping-cart", Vector3(8.3, 0, 5.6), 90, 1.2)
 	model("shopping-cart", Vector3(8.3, 0, 5.1), 90, 1.2)
 	model("shopping-basket", Vector3(7.5, 0, 7.3), 0, 1.2)
@@ -166,7 +169,8 @@ func _outside() -> void:
 	rng.seed = 42
 	var forest := ["forest/tree", "forest/tree-high", "forest/plant"]
 	for n in 60:
-		var pos := Vector3(rng.randf_range(-30.0, 40.0), 0, rng.randf_range(22.0, 36.0))
+		var z := rng.randf_range(22.0, 25.0) if n % 2 == 0 else rng.randf_range(32.0, 36.0)
+		var pos := Vector3(rng.randf_range(-30.0, 40.0), 0, z)
 		model(forest[n % 3], pos, rng.randf_range(0.0, 360.0), rng.randf_range(0.9, 1.4))
 	for n in 30:
 		var pos := Vector3(rng.randf_range(-30.0, 40.0), 0, rng.randf_range(-22.0, -10.0))
