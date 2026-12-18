@@ -105,6 +105,8 @@ func rebuild() -> void:
 	_paths()
 
 func _walls() -> void:
+	# باب المحل الرئيسي في السور الأمامي
+	model("fence-door-rotate", Vector3(Data.DOOR.x + 0.33, 0, 8.0))
 	for i in Data.ZONES.size():
 		if not game.zones[i]:
 			continue
