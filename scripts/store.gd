@@ -98,6 +98,10 @@ func rebuild() -> void:
 		box(self, Vector3(1.5, 0.8, 0.7), counter_pos + Vector3(0, 0.4, 0.2), Color(0.42, 0.28, 0.18))
 		box(self, Vector3(1.6, 0.06, 0.8), counter_pos + Vector3(0, 0.83, 0.2), Color(0.85, 0.8, 0.7))
 		model("cash-register", counter_pos + Vector3(0, 0.86, 0.2), 0, 1.0)
+	# نباتات في أركان المحل
+	for c in [Vector2i(0, 7), Vector2i(15, 7), Vector2i(0, 0)]:
+		if owned(c):
+			model("forest/plant", world(c) + Vector3(0.2, 0, 0.2), 0, 0.9)
 	model("shopping-cart", Vector3(8.3, 0, 5.6), 90, 1.2)
 	model("shopping-cart", Vector3(8.3, 0, 5.1), 90, 1.2)
 	model("shopping-basket", Vector3(7.5, 0, 7.3), 0, 1.2)
