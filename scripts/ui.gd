@@ -49,7 +49,7 @@ var banner_tween: Tween
 var serve_button: Button
 var dock_buttons := {}
 
-var layer: Control
+var modal: Control
 var win: PanelContainer
 var win_title: Label
 var tab_scroll: ScrollContainer
@@ -204,7 +204,7 @@ func clear(node: Node) -> void:
 
 # ---------- بناء الواجهة ----------
 func _ready() -> void:
-	layer = null
+	modal = null
 	root = Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.layout_direction = Control.LAYOUT_DIRECTION_RTL
@@ -323,14 +323,14 @@ func _bottom() -> void:
 		dock_buttons[key] = b
 
 func _window() -> void:
-	layer = Control.new()
-	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	layer.visible = false
-	root.add_child(layer)
+	modal = Control.new()
+	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.visible = false
+	root.add_child(modal)
 	var backdrop := ColorRect.new()
 	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
 	backdrop.color = Color(0.04, 0.07, 0.15, 0.55)
-	layer.add_child(backdrop)
+	modal.add_child(backdrop)
 	win = PanelContainer.new()
 	win.set_anchors_preset(Control.PRESET_FULL_RECT)
 	win.offset_left = 14
@@ -338,7 +338,7 @@ func _window() -> void:
 	win.offset_top = 176
 	win.offset_bottom = -158
 	win.add_theme_stylebox_override("panel", sbox(Color("f4f6fb"), 30, Color.WHITE, 3, 14))
-	layer.add_child(win)
+	modal.add_child(win)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 10)
 	win.add_child(v)
@@ -521,7 +521,7 @@ func open(key: String, sub_tab := "") -> void:
 		picking = -1
 	if changed:
 		scroll.scroll_vertical = 0
-	layer.visible = true
+	modal.visible = true
 	win.modulate.a = 0.0
 	win.pivot_offset = (root.size - Vector2(28, 334)) / 2.0
 	win.scale = Vector2(0.94, 0.94)
@@ -534,7 +534,7 @@ func open(key: String, sub_tab := "") -> void:
 
 func close() -> void:
 	tab = ""
-	layer.visible = false
+	modal.visible = false
 	for k in dock_buttons:
 		dock_buttons[k].modulate = Color.WHITE
 
@@ -607,7 +607,7 @@ func _market() -> void:
 		var info_p: Array = Data.PRODUCTS[p]
 		if not game.unlocked(p) or (sub != "all" and info_p[1] != sub):
 			continue
-		var trend := float(game.market[p]) / info_p[3]
+		var trend: float = float(game.market[p]) / float(info_p[3])
 		var inner := item_row("box", Color.from_string(info_p[6], Color.WHITE).darkened(0.1), "%s  (%d قطعة)" % [info_p[0], info_p[2]], "")
 		var line: HBoxContainer = inner.get_child(0)
 		var text_box: VBoxContainer = line.get_child(1)
