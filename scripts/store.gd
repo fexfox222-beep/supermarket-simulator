@@ -62,16 +62,20 @@ func owned(cell: Vector2i) -> bool:
 
 var traffic: Array = []
 
+## الشارع بيلف: العربية اللي بتخرج من آخره بترجع من أوله بنفس المسافة، من غير ما تتنقل فجأة.
+const ROAD_MIN := -64.0
+const ROAD_MAX := 76.0
+
 func _process(delta: float) -> void:
 	for t in traffic:
 		var node: Node3D = t.node
 		if not is_instance_valid(node):
 			continue
 		node.position.x += t.speed * delta
-		if node.position.x > 34.0:
-			node.position.x = -26.0
-		elif node.position.x < -26.0:
-			node.position.x = 34.0
+		if node.position.x > ROAD_MAX:
+			node.position.x -= ROAD_MAX - ROAD_MIN
+		elif node.position.x < ROAD_MIN:
+			node.position.x += ROAD_MAX - ROAD_MIN
 
 func rebuild() -> void:
 	for child in get_children():
@@ -136,17 +140,21 @@ func _walls() -> void:
 
 func _outside() -> void:
 	# رصيف وشارع
-	box(self, Vector3(40, 0.04, 1.4), Vector3(6, -0.03, 9.0), Color(0.72, 0.7, 0.66))
-	box(self, Vector3(40, 0.03, 2.6), Vector3(6, -0.035, 11.0), Color(0.25, 0.26, 0.29))
-	for n in 20:
-		box(self, Vector3(0.9, 0.01, 0.1), Vector3(-13 + n * 2.0, -0.01, 11.0), Color(0.95, 0.9, 0.6))
+	# الرصيف والشارع بيمتدوا على طول الخريطة من الشمال لليمين
+	var road_len := ROAD_MAX - ROAD_MIN
+	var road_mid := (ROAD_MAX + ROAD_MIN) / 2.0
+	box(self, Vector3(road_len, 0.04, 1.4), Vector3(road_mid, -0.03, 9.0), Color(0.72, 0.7, 0.66))
+	box(self, Vector3(road_len, 0.03, 2.6), Vector3(road_mid, -0.035, 11.0), Color(0.25, 0.26, 0.29))
+	for n in 64:
+		var dash_x := ROAD_MIN + 1.0 + n * 2.2
+		box(self, Vector3(0.9, 0.01, 0.1), Vector3(dash_x, -0.01, 11.0), Color(0.95, 0.9, 0.6))
 	# يافطة المحل
 	box(self, Vector3(3.4, 0.7, 0.12), Vector3(3.5, 1.35, -0.45 if not game.zones[2] else -7.45), Color(0.12, 0.45, 0.32))
 	text3d("سوبر ماركت", Vector3(3.5, 1.4, -0.3 if not game.zones[2] else -7.3), 64)
 	# أشجار على الرصيف وخلف الشارع
 	var tree_names := ["forest/tree", "forest/tree-high", "forest/plant"]
-	for n in 14:
-		var x := -12.0 + n * 2.6
+	for n in 46:
+		var x := -60.0 + n * 2.8
 		model(tree_names[n % 3], Vector3(x, 0, 14.0), float(n * 37 % 360), 1.1)
 	# عمارات المدينة خلف الشارع
 	var building_names := ["city/building-a", "city/building-b", "city/building-c", "city/building-d", "city/building-e"]
@@ -154,10 +162,16 @@ func _outside() -> void:
 		model(building_names[n % 5], Vector3(-10.0 + n * 5.5, 0, 19.0), 180.0 if n % 2 == 0 else 0.0, 1.4)
 	# عربيات ماشية على الشارع في الاتجاهين
 	var car_names := ["car/sedan", "car/taxi", "car/suv", "car/van", "car/hatchback-sports"]
-	for n in 8:
-		var going_right := n % 2 == 0
-		var car := model(car_names[n % 5], Vector3(-24.0 + n * 7.5, 0, 11.6 if going_right else 10.4), 90.0 if going_right else -90.0, 1.0)
-		traffic.append({"node": car, "speed": (2.2 + 0.4 * (n % 3)) * (1.0 if going_right else -1.0)})
+	# حارتين: كل حارة سرعتها ثابتة ومسافاتها متساوية، فالعربيات ما بتلحقش بعض
+	var lane_speed := [2.4, 2.0]
+	var lane_z := [11.6, 10.4]
+	var lane_rot := [90.0, -90.0]
+	var per_lane := 7
+	var spacing := (ROAD_MAX - ROAD_MIN) / float(per_lane)
+	for lane in 2:
+		for n in per_lane:
+			var car := model(car_names[(n + lane * 2) % 5], Vector3(ROAD_MIN + n * spacing, 0, lane_z[lane]), lane_rot[lane], 1.0)
+			traffic.append({"node": car, "speed": lane_speed[lane] * (1.0 if lane == 0 else -1.0)})
 	# أرضية الخريطة كلها
 	box(self, Vector3(180, 0.02, 180), Vector3(10, -0.08, 10), Color(0.55, 0.82, 0.5))
 	# أعمدة نور على الرصيف
@@ -337,11 +351,26 @@ func route(from: Vector3, to: Vector2i) -> Array:
 
 ## واجهة المحل من برا: مظلة مخططة فوق الباب، وعلب زرع كبيرة على الرصيف.
 func _facade() -> void:
-	var colors := [Color(0.13, 0.66, 0.54), Color(0.97, 0.96, 0.92)]
-	for i in 9:
-		box(self, Vector3(2.0, 0.14, 1.0), Vector3(-0.2 + i * 2.0, 2.45, 8.45), colors[i % 2])
-	box(self, Vector3(18.0, 0.08, 0.1), Vector3(7.8, 2.35, 8.9), Color(0.1, 0.45, 0.38))
+	var green := Color(0.13, 0.52, 0.42)
+	var cream := Color(0.96, 0.94, 0.88)
+	# مظلتين مايلتين فوق الواجهة الزجاجية، ومظلة أغمق فوق الباب
+	_awning(Vector3(3.2, 2.1, 8.55), 6.2, cream)
+	_awning(Vector3(12.8, 2.1, 8.55), 6.2, green)
+	_awning(Vector3(8.0, 2.0, 8.6), 2.6, Color(0.1, 0.4, 0.33))
+	# علب الزرع على الرصيف
 	for x in [-0.8, 2.8, 14.8, 16.8]:
 		box(self, Vector3(0.5, 0.5, 0.5), Vector3(x, 0.25, 9.6), Color(0.45, 0.32, 0.22))
 		model("forest/plant", Vector3(x, 0.5, 9.6), 0, 0.9)
+
+## مظلة مايلة: الحافة اللي على الرصيف أوطى، ومعاها فالنس وعمودين.
+func _awning(pos: Vector3, width: float, color: Color) -> void:
+	var tilt := 14.0
+	var top := box(self, Vector3(width, 0.06, 1.0), pos, color)
+	top.rotation_degrees.x = tilt
+	var valance := box(self, Vector3(width, 0.2, 0.03), pos + Vector3(0, -0.23, 0.48), color.darkened(0.15))
+	valance.rotation_degrees.x = tilt
+	var pole_h := pos.y - 0.3
+	for side in [-1.0, 1.0]:
+		var x := pos.x + side * (width / 2.0 - 0.35)
+		box(self, Vector3(0.07, pole_h, 0.07), Vector3(x, pole_h / 2.0, 9.0), Color(0.3, 0.3, 0.32))
 
