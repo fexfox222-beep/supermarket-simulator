@@ -439,10 +439,14 @@ func _spawn() -> void:
 	if not others.is_empty() and randf() < 0.2:
 		wanted.append(others.pick_random())
 	var actor := Actor.new()
-	actor.setup(Actor.CIVILIANS.pick_random(), wanted.size() >= 3)
+	# الزبون بياخد عربية من الرصة اللي قدام المحل، ولو مفيش عربيات بيدخل من غيرها
+	var took_cart := store.take_cart()
+	actor.setup(Actor.CIVILIANS.pick_random(), took_cart)
 	actor.position = Vector3(Data.DOOR.x, 0, 9.3)
 	actor.speed = randf_range(1.3, 1.9)
 	actor.path = [Store.world(Data.DOOR)]
+	if took_cart:
+		actor.path = [store.cart_stop(), Vector3(Data.DOOR.x, 0, 9.3), Store.world(Data.DOOR)]
 	add_child(actor)
 	actor.scale *= randf_range(0.9, 1.08)
 	customers.append({"actor": actor, "list": wanted, "bill": 0, "state": "shop", "wait": 1.0,
@@ -499,6 +503,9 @@ func _customers(delta: float) -> void:
 		var actor: Actor = c.actor
 		if c.state == "leave":
 			if actor.arrived():
+				# الزبون بيرجع العربية مكانها قبل ما يمشي
+				if actor.cart != null:
+					store.return_cart()
 				customers.erase(c)
 				actor.queue_free()
 		elif c.state == "queue":

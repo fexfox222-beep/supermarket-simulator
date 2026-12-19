@@ -111,6 +111,7 @@ func rebuild() -> void:
 		if owned(c):
 			model("forest/plant", world(c) + item[1], 0, 1.1)
 	_facade()
+	_cart_rack()
 	model("shopping-cart", Vector3(8.3, 0, 5.6), 90, 1.2)
 	model("shopping-cart", Vector3(8.3, 0, 5.1), 90, 1.2)
 	model("shopping-basket", Vector3(7.5, 0, 7.3), 0, 1.2)
@@ -353,6 +354,12 @@ func route(from: Vector3, to: Vector2i) -> Array:
 func _facade() -> void:
 	var green := Color(0.13, 0.52, 0.42)
 	var cream := Color(0.96, 0.94, 0.88)
+	# شريط علوي فوق المظلات، ولافتة واضحة للمحل
+	box(self, Vector3(16.6, 0.12, 0.25), Vector3(7.8, 2.5, 8.3), Color(0.88, 0.86, 0.8))
+	box(self, Vector3(16.6, 0.6, 0.1), Vector3(7.8, 2.8, 8.25), Color(0.1, 0.42, 0.34))
+	text3d("سوبر ماركت", Vector3(7.8, 2.8, 8.22), 72, Color(1, 0.95, 0.7))
+	# سجادة مدخل داخل المحل
+	box(self, Vector3(2.0, 0.03, 0.9), world(Data.DOOR) + Vector3(0, 0.01, 0.1), Color(0.2, 0.22, 0.26))
 	# مظلتين مايلتين فوق الواجهة الزجاجية، ومظلة أغمق فوق الباب
 	_awning(Vector3(3.2, 2.1, 8.55), 6.2, cream)
 	_awning(Vector3(12.8, 2.1, 8.55), 6.2, green)
@@ -373,4 +380,32 @@ func _awning(pos: Vector3, width: float, color: Color) -> void:
 	for side in [-1.0, 1.0]:
 		var x: float = pos.x + float(side) * (width / 2.0 - 0.35)
 		box(self, Vector3(0.07, pole_h, 0.07), Vector3(x, pole_h / 2.0, 9.0), Color(0.3, 0.3, 0.32))
+
+## رصة العربيات على الرصيف قدام المحل، مرصوصة بانتظام من أول الرصة.
+const CART_SLOTS := [Vector3(10.4, 0, 9.2), Vector3(11.1, 0, 9.2), Vector3(11.8, 0, 9.2), Vector3(12.5, 0, 9.2), Vector3(13.2, 0, 9.2), Vector3(13.9, 0, 9.2)]
+var cart_rack: Array = []
+
+func _cart_rack() -> void:
+	cart_rack.clear()
+	for slot in CART_SLOTS:
+		cart_rack.append(model("shopping-cart", slot, 90, 0.9))
+
+## الزبون بياخد أقرب عربية، والباقي بيتزحلق يتضم عشان يفضلوا مرصوصين.
+func take_cart() -> bool:
+	if cart_rack.is_empty():
+		return false
+	var cart: Node3D = cart_rack.pop_front()
+	if is_instance_valid(cart):
+		cart.queue_free()
+	for i in cart_rack.size():
+		cart_rack[i].position = CART_SLOTS[i]
+	return true
+
+func return_cart() -> void:
+	if cart_rack.size() >= CART_SLOTS.size():
+		return
+	cart_rack.append(model("shopping-cart", CART_SLOTS[cart_rack.size()], 90, 0.9))
+
+func cart_stop() -> Vector3:
+	return CART_SLOTS[0]
 
