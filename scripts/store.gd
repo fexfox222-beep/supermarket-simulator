@@ -87,7 +87,7 @@ func rebuild() -> void:
 		if game.zones[i]:
 			for x in range(rect.position.x, rect.end.x):
 				for z in range(rect.position.y, rect.end.y):
-					paint(model("floor-wood" if i % 2 == 1 else "floor", Vector3(x, 0, z)), Color(0.78, 0.6, 0.42) if i % 2 == 1 else Color(0.93, 0.92, 0.9))
+					paint(model("floor-wood" if i % 2 == 1 else "floor", Vector3(x, 0, z)), Color(0.78, 0.6, 0.42) if i % 2 == 1 else Color(0.9, 0.87, 0.8))
 		else:
 			var center := Vector3(rect.position.x + rect.size.x / 2.0 - 0.5, -0.02, rect.position.y + rect.size.y / 2.0 - 0.5)
 			box(self, Vector3(rect.size.x - 0.15, 0.02, rect.size.y - 0.15), center, Color(0.3, 0.32, 0.36))
@@ -130,14 +130,14 @@ func _walls() -> void:
 		var rect: Rect2i = Data.ZONES[i].rect
 		for x in range(rect.position.x, rect.end.x):
 			if not owned(Vector2i(x, rect.position.y - 1)):
-				paint(model("wall-window" if x % 3 == 1 else "wall", Vector3(x, 0, rect.position.y - 0.5)), Color(0.95, 0.93, 0.88))
+				paint(model("wall-window" if x % 3 == 1 else "wall", Vector3(x, 0, rect.position.y - 0.5)), Color(0.22, 0.5, 0.44))
 			if rect.end.y == 8 and x != Data.DOOR.x:
-				paint(model("wall", Vector3(x, 0, 8.0)), Color(0.95, 0.93, 0.88))
+				paint(model("wall", Vector3(x, 0, 8.0)), Color(0.22, 0.5, 0.44))
 		for z in range(rect.position.y, rect.end.y):
 			if not owned(Vector2i(rect.position.x - 1, z)):
-				paint(model("wall", Vector3(rect.position.x - 0.5, 0, z), 90), Color(0.95, 0.93, 0.88))
+				paint(model("wall", Vector3(rect.position.x - 0.5, 0, z), 90), Color(0.22, 0.5, 0.44))
 			if not owned(Vector2i(rect.end.x, z)):
-				paint(model("wall", Vector3(rect.end.x - 0.5, 0, z), -90), Color(0.95, 0.93, 0.88))
+				paint(model("wall", Vector3(rect.end.x - 0.5, 0, z), -90), Color(0.22, 0.5, 0.44))
 
 func _outside() -> void:
 	# رصيف وشارع
@@ -352,11 +352,7 @@ func route(from: Vector3, to: Vector2i) -> Array:
 
 ## واجهة المحل من برا: مظلة مخططة فوق الباب، وعلب زرع كبيرة على الرصيف.
 func _facade() -> void:
-	# شريط علوي فوق المظلات، ولافتة واضحة للمحل
-	box(self, Vector3(16.6, 0.12, 0.25), Vector3(7.8, 2.5, 8.3), Color(0.88, 0.86, 0.8))
-	box(self, Vector3(16.6, 0.6, 0.1), Vector3(7.8, 2.8, 8.25), Color(0.1, 0.42, 0.34))
-	text3d("سوبر ماركت", Vector3(7.8, 2.8, 8.22), 72, Color(1, 0.95, 0.7))
-	# سجادة مدخل داخل المحل
+		# سجادة مدخل داخل المحل
 	box(self, Vector3(2.0, 0.03, 0.9), world(Data.DOOR) + Vector3(0, 0.01, 0.1), Color(0.2, 0.22, 0.26))
 	# علب الزرع على الرصيف
 	for x in [-0.8, 2.8, 14.8, 16.8]:
