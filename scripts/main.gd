@@ -42,6 +42,9 @@ var achieved := {}
 var settings := {"sound": true, "shadows": true}
 var speed := 1
 
+# الزباين بيدخلوا ويخرجوا من برا الخريطة، من أول الرصيف
+const SPAWN_X := -34.0
+
 var customers: Array = []
 var queues: Array = [[], [], []]
 var serve_time := [0.0, 0.0, 0.0]
@@ -442,11 +445,11 @@ func _spawn() -> void:
 	# الزبون بياخد عربية من الرصة اللي قدام المحل، ولو مفيش عربيات بيدخل من غيرها
 	var took_cart := store.take_cart()
 	actor.setup(Actor.CIVILIANS.pick_random(), took_cart)
-	actor.position = Vector3(Data.DOOR.x, 0, 9.3)
+	actor.position = Vector3(SPAWN_X, 0, 9.3)
 	actor.speed = randf_range(1.3, 1.9)
-	actor.path = [Store.world(Data.DOOR)]
-	if took_cart:
-		actor.path = [store.cart_stop(), Vector3(Data.DOOR.x, 0, 9.3), Store.world(Data.DOOR)]
+	actor.path = [store.cart_stop(), Vector3(Data.DOOR.x, 0, 9.3), Store.world(Data.DOOR)]
+	if not took_cart:
+		actor.path = [Vector3(Data.DOOR.x, 0, 9.3), Store.world(Data.DOOR)]
 	add_child(actor)
 	actor.scale *= randf_range(0.9, 1.08)
 	customers.append({"actor": actor, "list": wanted, "bill": 0, "state": "shop", "wait": 1.0,
@@ -488,6 +491,7 @@ func _leave(c: Dictionary) -> void:
 	var actor: Actor = c.actor
 	actor.path = store.route(actor.position, Data.DOOR)
 	actor.path.append(Vector3(Data.DOOR.x, 0, 9.8))
+	actor.path.append(Vector3(SPAWN_X, 0, 9.8))
 
 func _unhappy(c: Dictionary, text: String) -> void:
 	lost += 1

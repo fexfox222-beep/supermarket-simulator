@@ -132,7 +132,7 @@ func _walls() -> void:
 			if not owned(Vector2i(x, rect.position.y - 1)):
 				paint(model("wall-window" if x % 3 == 1 else "wall", Vector3(x, 0, rect.position.y - 0.5)), Color(0.95, 0.93, 0.88))
 			if rect.end.y == 8 and x != Data.DOOR.x:
-				model("fence", Vector3(x + 0.33, 0, 8.0)).scale.x = 1.65
+				paint(model("wall", Vector3(x, 0, 8.0)), Color(0.95, 0.93, 0.88))
 		for z in range(rect.position.y, rect.end.y):
 			if not owned(Vector2i(rect.position.x - 1, z)):
 				paint(model("wall", Vector3(rect.position.x - 0.5, 0, z), 90), Color(0.95, 0.93, 0.88))
@@ -352,34 +352,16 @@ func route(from: Vector3, to: Vector2i) -> Array:
 
 ## واجهة المحل من برا: مظلة مخططة فوق الباب، وعلب زرع كبيرة على الرصيف.
 func _facade() -> void:
-	var green := Color(0.13, 0.52, 0.42)
-	var cream := Color(0.96, 0.94, 0.88)
 	# شريط علوي فوق المظلات، ولافتة واضحة للمحل
 	box(self, Vector3(16.6, 0.12, 0.25), Vector3(7.8, 2.5, 8.3), Color(0.88, 0.86, 0.8))
 	box(self, Vector3(16.6, 0.6, 0.1), Vector3(7.8, 2.8, 8.25), Color(0.1, 0.42, 0.34))
 	text3d("سوبر ماركت", Vector3(7.8, 2.8, 8.22), 72, Color(1, 0.95, 0.7))
 	# سجادة مدخل داخل المحل
 	box(self, Vector3(2.0, 0.03, 0.9), world(Data.DOOR) + Vector3(0, 0.01, 0.1), Color(0.2, 0.22, 0.26))
-	# مظلتين مايلتين فوق الواجهة الزجاجية، ومظلة أغمق فوق الباب
-	_awning(Vector3(3.2, 2.1, 8.55), 6.2, cream)
-	_awning(Vector3(12.8, 2.1, 8.55), 6.2, green)
-	_awning(Vector3(8.0, 2.0, 8.6), 2.6, Color(0.1, 0.4, 0.33))
 	# علب الزرع على الرصيف
 	for x in [-0.8, 2.8, 14.8, 16.8]:
 		box(self, Vector3(0.5, 0.5, 0.5), Vector3(x, 0.25, 9.6), Color(0.45, 0.32, 0.22))
 		model("forest/plant", Vector3(x, 0.5, 9.6), 0, 0.9)
-
-## مظلة مايلة: الحافة اللي على الرصيف أوطى، ومعاها فالنس وعمودين.
-func _awning(pos: Vector3, width: float, color: Color) -> void:
-	var tilt := 14.0
-	var top := box(self, Vector3(width, 0.06, 1.0), pos, color)
-	top.rotation_degrees.x = tilt
-	var valance := box(self, Vector3(width, 0.2, 0.03), pos + Vector3(0, -0.23, 0.48), color.darkened(0.15))
-	valance.rotation_degrees.x = tilt
-	var pole_h := pos.y - 0.3
-	for side in [-1.0, 1.0]:
-		var x: float = pos.x + float(side) * (width / 2.0 - 0.35)
-		box(self, Vector3(0.07, pole_h, 0.07), Vector3(x, pole_h / 2.0, 9.0), Color(0.3, 0.3, 0.32))
 
 ## رصة العربيات على الرصيف قدام المحل، مرصوصة بانتظام من أول الرصة.
 const CART_SLOTS := [Vector3(10.4, 0, 9.2), Vector3(11.1, 0, 9.2), Vector3(11.8, 0, 9.2), Vector3(12.5, 0, 9.2), Vector3(13.2, 0, 9.2), Vector3(13.9, 0, 9.2)]
