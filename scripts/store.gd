@@ -157,10 +157,9 @@ func _outside() -> void:
 		var x := -60.0 + n * 2.8
 		model(tree_names[n % 3], Vector3(x, 0, 14.0), float(n * 37 % 360), 1.1)
 	# عمارات المدينة خلف الشارع
-	# مباني تجارية جديدة من City Kit، وقصيرة عشان ما تقفلش المحل من فوق
-	var street_buildings := ["city/building-f", "city/building-j", "city/building-g", "city/building-l", "city/building-i", "city/building-n", "city/building-k"]
-	for n in street_buildings.size():
-		model(street_buildings[n], Vector3(-12.0 + n * 6.0, 0, 19.0), 180.0 if n % 2 == 0 else 0.0, 1.8)
+	var building_names := ["city/building-a", "city/building-b", "city/building-c", "city/building-d", "city/building-e"]
+	for n in 7:
+		model(building_names[n % 5], Vector3(-10.0 + n * 5.5, 0, 19.0), 180.0 if n % 2 == 0 else 0.0, 1.4)
 	# عربيات ماشية على الشارع في الاتجاهين
 	var car_names := ["car/sedan", "car/taxi", "car/suv", "car/van", "car/hatchback-sports"]
 	# حارتين: كل حارة سرعتها ثابتة ومسافاتها متساوية، فالعربيات ما بتلحقش بعض
@@ -192,9 +191,9 @@ func _outside() -> void:
 		var pos := Vector3(rng.randf_range(-30.0, 40.0), 0, rng.randf_range(-22.0, -10.0))
 		model(forest[n % 3], pos, rng.randf_range(0.0, 360.0), rng.randf_range(0.9, 1.4))
 	# عمارات ورا الأشجار
-	var more_buildings := ["city/building-h", "city/building-m", "city/building-e", "city/building-j", "city/building-n", "city/building-f"]
+	var more_buildings := ["city/building-a", "city/building-b", "city/building-c", "city/building-d", "city/building-e"]
 	for n in 9:
-		model(more_buildings[n % more_buildings.size()], Vector3(-22.0 + n * 7.0, 0, 28.0), 180.0 if n % 2 == 0 else 0.0, 2.0)
+		model(more_buildings[(n * 2) % 5], Vector3(-22.0 + n * 7.0, 0, 28.0), 180.0 if n % 2 == 0 else 0.0, 1.4)
 
 func _fixture(s: int, cell: Vector2i) -> void:
 	var root := Node3D.new()
