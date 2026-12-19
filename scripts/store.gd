@@ -371,6 +371,6 @@ func _awning(pos: Vector3, width: float, color: Color) -> void:
 	valance.rotation_degrees.x = tilt
 	var pole_h := pos.y - 0.3
 	for side in [-1.0, 1.0]:
-		var x := pos.x + side * (width / 2.0 - 0.35)
+		var x: float = pos.x + float(side) * (width / 2.0 - 0.35)
 		box(self, Vector3(0.07, pole_h, 0.07), Vector3(x, pole_h / 2.0, 9.0), Color(0.3, 0.3, 0.32))
 
