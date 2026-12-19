@@ -87,7 +87,7 @@ func rebuild() -> void:
 		if game.zones[i]:
 			for x in range(rect.position.x, rect.end.x):
 				for z in range(rect.position.y, rect.end.y):
-					model("floor-wood" if i % 2 == 1 else "floor", Vector3(x, 0, z))
+					paint(model("floor-wood" if i % 2 == 1 else "floor", Vector3(x, 0, z)), Color(0.78, 0.6, 0.42) if i % 2 == 1 else Color(0.93, 0.92, 0.9))
 		else:
 			var center := Vector3(rect.position.x + rect.size.x / 2.0 - 0.5, -0.02, rect.position.y + rect.size.y / 2.0 - 0.5)
 			box(self, Vector3(rect.size.x - 0.15, 0.02, rect.size.y - 0.15), center, Color(0.3, 0.32, 0.36))
@@ -130,14 +130,14 @@ func _walls() -> void:
 		var rect: Rect2i = Data.ZONES[i].rect
 		for x in range(rect.position.x, rect.end.x):
 			if not owned(Vector2i(x, rect.position.y - 1)):
-				model("wall-window" if x % 3 == 1 else "wall", Vector3(x, 0, rect.position.y - 0.5))
+				paint(model("wall-window" if x % 3 == 1 else "wall", Vector3(x, 0, rect.position.y - 0.5)), Color(0.95, 0.93, 0.88))
 			if rect.end.y == 8 and x != Data.DOOR.x:
 				model("fence", Vector3(x + 0.33, 0, 8.0)).scale.x = 1.65
 		for z in range(rect.position.y, rect.end.y):
 			if not owned(Vector2i(rect.position.x - 1, z)):
-				model("wall", Vector3(rect.position.x - 0.5, 0, z), 90)
+				paint(model("wall", Vector3(rect.position.x - 0.5, 0, z), 90), Color(0.95, 0.93, 0.88))
 			if not owned(Vector2i(rect.end.x, z)):
-				model("wall", Vector3(rect.end.x - 0.5, 0, z), -90)
+				paint(model("wall", Vector3(rect.end.x - 0.5, 0, z), -90), Color(0.95, 0.93, 0.88))
 
 func _outside() -> void:
 	# رصيف وشارع
@@ -390,22 +390,21 @@ func _cart_rack() -> void:
 	for slot in CART_SLOTS:
 		cart_rack.append(model("shopping-cart", slot, 90, 0.9))
 
-## الزبون بياخد أقرب عربية، والباقي بيتزحلق يتضم عشان يفضلوا مرصوصين.
+## الرصة دي بتولد عربيات: الزبون بياخد عربية منها والرصة فضلت مليانة دايماً، فالعربيات مش بتخلص.
 func take_cart() -> bool:
-	if cart_rack.is_empty():
-		return false
-	var cart: Node3D = cart_rack.pop_front()
-	if is_instance_valid(cart):
-		cart.queue_free()
-	for i in cart_rack.size():
-		cart_rack[i].position = CART_SLOTS[i]
 	return true
 
+## مفيش عربية بترجع للرصة، لأن الرصة مش بتنقص.
 func return_cart() -> void:
-	if cart_rack.size() >= CART_SLOTS.size():
-		return
-	cart_rack.append(model("shopping-cart", CART_SLOTS[cart_rack.size()], 90, 0.9))
+	pass
 
 func cart_stop() -> Vector3:
 	return CART_SLOTS[0]
 
+## تلوين موديل كامل بلون واحد ثابت (بيشيل الصورة الأصلية وياخد اللون ده).
+func paint(node: Node3D, color: Color) -> void:
+	for child in node.find_children("*", "MeshInstance3D", true, false):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = 0.85
+		(child as MeshInstance3D).material_override = mat

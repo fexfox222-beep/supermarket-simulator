@@ -504,8 +504,6 @@ func _customers(delta: float) -> void:
 		if c.state == "leave":
 			if actor.arrived():
 				# الزبون بيرجع العربية مكانها قبل ما يمشي
-				if actor.cart != null:
-					store.return_cart()
 				customers.erase(c)
 				actor.queue_free()
 		elif c.state == "queue":
