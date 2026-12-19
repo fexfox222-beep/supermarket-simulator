@@ -225,9 +225,13 @@ func refresh_fixture(s: int) -> void:
 		cabinet.rotation_degrees.y = 180.0
 		root.add_child(cabinet)
 	else:
-		box(root, Vector3(1.6, 0.3 + 0.32 * levels, 0.08), Vector3(0, (0.3 + 0.32 * levels) / 2.0, -0.42), color.darkened(0.15))
-		for side in [-0.78, 0.78]:
-			box(root, Vector3(0.05, 0.2 + 0.3 * levels, 0.8), Vector3(side, (0.2 + 0.3 * levels) / 2.0, -0.02), color.darkened(0.25))
+		# وحدتين رفوف حقيقيين من Mini Shop جنب بعض، بنفس عرض الفيكسشر وارتفاع الرفوف
+		var unit_h: float = 0.3 + 0.32 * levels + 0.25
+		for x_off in [-0.4, 0.4]:
+			var unit: Node3D = load("res://models/shelf-boxes.glb").instantiate()
+			unit.position = Vector3(x_off, 0.12, 0.0)
+			unit.scale = Vector3(1.0, unit_h / 0.8, 1.0)
+			root.add_child(unit)
 	var empty := false
 	for level in levels:
 		var y := 0.16 + 0.3 * level
