@@ -95,24 +95,12 @@ func _ready() -> void:
 
 func _scene() -> void:
 	env = Environment.new()
-	# سما نهار حقيقية، وإضاءة من السما نفسها، وضباب خفيف يدي عمق للمنظر
-	var sky := Sky.new()
-	sky.sky_material = ProceduralSkyMaterial.new()
-	env.sky = sky
-	env.background_mode = Environment.BG_SKY
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.8
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.8, 0.9, 0.96)
-	env.fog_density = 0.0035
+	env.background_mode = Environment.BG_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
 	sun = DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-58, -32, 0)
-	sun.light_color = Color(1.0, 0.95, 0.86)
-	sun.light_energy = 1.1
 	sun.shadow_enabled = settings.shadows
 	sun.directional_shadow_max_distance = 40.0
 	add_child(sun)
